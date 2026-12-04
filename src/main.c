@@ -1,6 +1,6 @@
-#include <EGL/egl.h>
-#include <gtk/gtk.h>
 #include <glad/gl.h>
+#include <OGL.h>
+#include <gtk/gtk.h>
 
 static GLuint VAO, VBO, EBO, prog, u_color;
 static float cr = 1, cg = 1, cb = 1;
@@ -47,7 +47,7 @@ static void initgl(GtkGLArea *area, gpointer userdata)
     gtk_gl_area_make_current(area);
     if (gtk_gl_area_get_error(area) != NULL) { puts("failed mark GtkGLArea context as current"); return; }
 
-    int ver = gladLoadGL((void *)eglGetProcAddress);
+    int ver = gladLoadGL((void *)oglGetProcAddress);
     printf("Loaded OpenGL version: %d.%d.\nRequired OpenGL version: 3.3.\n",
         GLAD_VERSION_MAJOR(ver), GLAD_VERSION_MINOR(ver));
     if (ver < GLAD_MAKE_VERSION(3, 3)) return;
