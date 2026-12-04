@@ -85,7 +85,7 @@ static void c_initgl(GtkGLArea *area, gpointer userdata)
     glShaderSource(sh, 1, &fssource, NULL);
     glCompileShader(sh);
     glAttachShader(prog, sh);
-    
+
     glLinkProgram(prog);
 
     glUseProgram(prog);
