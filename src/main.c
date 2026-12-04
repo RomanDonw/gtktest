@@ -1,10 +1,16 @@
 #include <glad/gl.h>
 #include <OGL.h>
 #include <gtk/gtk.h>
+#include <stdio.h>
+#include <stddef.h>
+
+#define DEFAULT_COLOR_R (float)1
+#define DEFAULT_COLOR_G (float)1
+#define DEFAULT_COLOR_B (float)1
 
 static GLuint VAO, VBO, EBO, prog, u_color;
-static float cr = 1, cg = 1, cb = 1;
-static GtkWidget *glarea;
+static float cr = DEFAULT_COLOR_R, cg = DEFAULT_COLOR_G, cb = DEFAULT_COLOR_B;
+static GtkWidget *glarea, *sclred, *sclgreen, *sclblue;
 
 static const char *vssource = ""
     "#version 330 core\n"
@@ -42,7 +48,7 @@ static const unsigned int indices[] =
     0, 1, 2
 };
 
-static void initgl(GtkGLArea *area, gpointer userdata)
+static void c_initgl(GtkGLArea *area, gpointer userdata)
 {
     gtk_gl_area_make_current(area);
     if (gtk_gl_area_get_error(area) != NULL) { puts("failed mark GtkGLArea context as current"); return; }
@@ -86,10 +92,10 @@ static void initgl(GtkGLArea *area, gpointer userdata)
     u_color = glGetUniformLocation(prog, "color");
 }
 
-static void resizegl(GtkGLArea *area, gint width, gint height, gpointer userdata)
+static void c_resizegl(GtkGLArea *area, gint width, gint height, gpointer userdata)
 { glViewport(0, 0, width, height); }
 
-static gboolean rendergl(GtkGLArea *area, GdkGLContext *ctx)
+static gboolean c_rendergl(GtkGLArea *area, GdkGLContext *ctx)
 {
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -110,18 +116,31 @@ static void setwidgexpand(GtkWidget *widget)
     gtk_widget_set_vexpand(widget, TRUE);
 }
 
-static gboolean setcolorfloat(GtkRange *self, GtkScrollType *stype, gdouble value, gpointer userdata)
+static gboolean c_setcolorfloat(GtkRange *self, GtkScrollType *stype, gdouble value, gpointer userdata)
 {
     *((float *)userdata) = value;
     gtk_gl_area_queue_render(GTK_GL_AREA(glarea));
     return FALSE;
 }
 
-static void activate(GtkApplication *app, gpointer userdata)
+static void c_resetcolors(GtkButton *btn, gpointer userdata)
+{
+    cr = DEFAULT_COLOR_R;
+    cg = DEFAULT_COLOR_G;
+    cb = DEFAULT_COLOR_B;
+
+    gtk_range_set_value(GTK_RANGE(sclred), DEFAULT_COLOR_R);
+    gtk_range_set_value(GTK_RANGE(sclgreen), DEFAULT_COLOR_G);
+    gtk_range_set_value(GTK_RANGE(sclblue), DEFAULT_COLOR_B);
+
+    gtk_gl_area_queue_render(GTK_GL_AREA(glarea));
+}
+
+static void c_activate(GtkApplication *app, gpointer userdata)
 {
     GtkWindow *win = GTK_WINDOW(gtk_application_window_new(app));
     gtk_window_set_title(win, "GTK Window");
-    
+
     GtkWidget *grid = gtk_grid_new();
     gtk_grid_set_row_spacing(GTK_GRID(grid), 5);
     gtk_grid_set_column_spacing(GTK_GRID(grid), 5);
@@ -130,54 +149,57 @@ static void activate(GtkApplication *app, gpointer userdata)
     glarea = gtk_gl_area_new();
     setwidgexpand(glarea);
     gtk_gl_area_set_required_version(GTK_GL_AREA(glarea), 3, 3);
-    g_signal_connect(glarea, "resize", G_CALLBACK(resizegl), NULL);
-    g_signal_connect(glarea, "render", G_CALLBACK(rendergl), NULL);
-    g_signal_connect(glarea, "realize", G_CALLBACK(initgl), NULL);
+    g_signal_connect(glarea, "resize", G_CALLBACK(c_resizegl), NULL);
+    g_signal_connect(glarea, "render", G_CALLBACK(c_rendergl), NULL);
+    g_signal_connect(glarea, "realize", G_CALLBACK(c_initgl), NULL);
     gtk_grid_attach(GTK_GRID(grid), glarea, 0, 0, 9, 10);
 
     GtkBox *side = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 10));
-    setwidgexpand(GTK_WIDGET(side));
     gtk_widget_set_margin_top(GTK_WIDGET(side), 10);
     gtk_widget_set_margin_bottom(GTK_WIDGET(side), 10);
     gtk_widget_set_margin_start(GTK_WIDGET(side), 10);
     gtk_widget_set_margin_end(GTK_WIDGET(side), 10);
     gtk_grid_attach(GTK_GRID(grid), GTK_WIDGET(side), 9, 0, 1, 10);
 
-    GtkWidget *btn = gtk_button_new_with_label("Just a button");
+    GtkWidget *btn = gtk_button_new_with_label("Reset colors to defaults");
+    g_signal_connect(btn, "clicked", G_CALLBACK(c_resetcolors), NULL);
     gtk_box_append(side, btn);
 
-    GtkWidget *sclred = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
+    gtk_box_append(side, gtk_label_new("Red channel: "));
+    sclred = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
     gtk_range_set_value(GTK_RANGE(sclred), cr);
     gtk_scale_set_draw_value(GTK_SCALE(sclred), TRUE);
-    g_signal_connect(sclred, "change-value", G_CALLBACK(setcolorfloat), &cr);
+    g_signal_connect(sclred, "change-value", G_CALLBACK(c_setcolorfloat), &cr);
     gtk_box_append(side, sclred);
 
-    GtkWidget *sclgreen = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
+    gtk_box_append(side, gtk_label_new("Green channel: "));
+    sclgreen = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
     gtk_range_set_value(GTK_RANGE(sclgreen), cg);
     gtk_scale_set_draw_value(GTK_SCALE(sclgreen), TRUE);
-    g_signal_connect(sclgreen, "change-value", G_CALLBACK(setcolorfloat), &cg);
+    g_signal_connect(sclgreen, "change-value", G_CALLBACK(c_setcolorfloat), &cg);
     gtk_box_append(side, sclgreen);
 
-    GtkWidget *sclblue = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
+    gtk_box_append(side, gtk_label_new("Blue channel: "));
+    sclblue = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.001);
     gtk_range_set_value(GTK_RANGE(sclblue), cb);
     gtk_scale_set_draw_value(GTK_SCALE(sclblue), TRUE);
-    g_signal_connect(sclblue, "change-value", G_CALLBACK(setcolorfloat), &cb);
+    g_signal_connect(sclblue, "change-value", G_CALLBACK(c_setcolorfloat), &cb);
     gtk_box_append(side, sclblue);
 
     gtk_window_present(win);
 }
 
-static GLogWriterOutput dummylogwriter(void) { return G_LOG_WRITER_HANDLED; }
+static GLogWriterOutput c_dummylogwriter(void) { return G_LOG_WRITER_HANDLED; }
 
 int main(void)
 {
-    g_log_set_writer_func((void *)dummylogwriter, NULL, NULL);
+    g_log_set_writer_func((void *)c_dummylogwriter, NULL, NULL);
     gtk_init();
     GtkApplication *app = gtk_application_new("ru.evolationstudios.gtktest", G_APPLICATION_DEFAULT_FLAGS);
 
     g_log_set_debug_enabled(FALSE);
 
-    g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(app, "activate", G_CALLBACK(c_activate), NULL);
     g_application_run(G_APPLICATION(app), 0, NULL);
     g_object_unref(app);
 
