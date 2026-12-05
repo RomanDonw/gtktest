@@ -59,7 +59,7 @@ static void c_initgl(GtkGLArea *area, gpointer userdata)
     gtk_gl_area_make_current(area);
     if (gtk_gl_area_get_error(area) != NULL) { puts("Failed creating GtkGLArea context."); return; }
 
-    int ver = gladLoadGL((void *)oglGetProcAddress);
+    int ver = gladLoadGL((GLADloadfunc)oglGetProcAddress);
     printf("Loaded OpenGL version: %d.%d.\nRequired OpenGL version: " TOSTR(OGL_REQUIRED_VERSION_MAJOR) "." TOSTR(OGL_REQUIRED_VERSION_MINOR) ".\n",
         GLAD_VERSION_MAJOR(ver), GLAD_VERSION_MINOR(ver));
     if (ver < GLAD_MAKE_VERSION(OGL_REQUIRED_VERSION_MAJOR, OGL_REQUIRED_VERSION_MINOR)) { return; }
@@ -174,6 +174,7 @@ static void c_activate(GtkApplication *app, gpointer userdata)
 
     glarea = gtk_gl_area_new();
     setwidgexpand(glarea);
+    gtk_gl_area_set_allowed_apis(GTK_GL_AREA(glarea), GDK_GL_API_GL);
     gtk_gl_area_set_required_version(GTK_GL_AREA(glarea), OGL_REQUIRED_VERSION_MAJOR, OGL_REQUIRED_VERSION_MINOR);
     g_signal_connect(glarea, "resize", G_CALLBACK(c_resizegl), NULL);
     g_signal_connect(glarea, "render", G_CALLBACK(c_rendergl), NULL);
